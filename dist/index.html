@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f3e9">
+  <meta name="theme-color" content="#e8decb">
   <meta name="description" content="Recorre FisiOpteryx y conoce su recepción, su sala de valoración y su gimnasio terapéutico.">
   <title>FisiOpteryx — Consultorio de fisioterapia</title>
   <link rel="stylesheet" href="./assets/styles.css">
   <script type="module" src="./assets/tour.mjs"></script>
 </head>
-<body>
+<body data-opening>
+  <a class="skip-link" href="#recepcion">Ir a recepción</a>
   <header class="site-header">
     <a class="brand" href="#inicio" aria-label="FisiOpteryx, inicio">
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -23,27 +24,30 @@
     <button type="button" class="view-toggle" hidden aria-pressed="false"><span class="view-icon" aria-hidden="true"></span><span class="view-label">Vista fija</span></button>
   </header>
 
-  <main class="tour" id="recorrido">
-    <aside class="stage" aria-label="Vista del espacio">
+  <main id="recorrido">
+    <div class="stage" aria-hidden="true">
       <div class="scene" aria-hidden="true"></div>
-      <div class="frame-note" aria-hidden="true">
-        <span class="frame-location"><span class="frame-dot"></span><span id="location-label">Recepción</span></span>
-        <span class="frame-ticks"><i></i><i></i><i></i></span>
+      <div class="opening">
+        <div class="opening-logo">
+          <span class="brand-mark"><i></i><i></i><i></i></span>
+          <span>FisiOpteryx</span>
+        </div>
       </div>
-    </aside>
+    </div>
 
     <div class="chapters">
-      <section class="chapter chapter-intro" id="inicio" data-camera="0" data-location="Recepción" data-room="0">
+      <section class="chapter chapter-opening" id="inicio" aria-label="FisiOpteryx" data-camera="-1"></section>
+
+      <section class="chapter" id="recepcion" data-camera="0" data-room="0">
         <div class="chapter-content">
           <span class="eyebrow">Consultorio de fisioterapia</span>
           <h1>Volver a <em>moverte.</em></h1>
           <p>Conoce el espacio donde empieza tu recuperación. Entra a FisiOpteryx y recorre el consultorio a tu ritmo.</p>
-          <a class="primary-link" href="#recepcion">Iniciar recorrido</a>
-          <span class="scroll-note"><i aria-hidden="true"></i> Desliza para avanzar</span>
+          <a class="primary-link" href="#mostrador">Acercarme al mostrador</a>
         </div>
       </section>
 
-      <section class="chapter" id="recepcion" data-camera="1" data-location="Mostrador de recepción" data-room="0">
+      <section class="chapter" id="mostrador" data-camera="1" data-room="0">
         <div class="chapter-content">
           <span class="eyebrow">Recepción</span>
           <h2>Primero, <em>bienvenido.</em></h2>
@@ -52,7 +56,7 @@
         </div>
       </section>
 
-      <section class="chapter" id="valoracion" data-camera="2" data-location="Sala de valoración" data-room="1">
+      <section class="chapter" id="valoracion" data-camera="2" data-room="1">
         <div class="chapter-content">
           <span class="eyebrow">Sala de valoración</span>
           <h2>Entender <em>cómo te mueves.</em></h2>
@@ -61,7 +65,7 @@
         </div>
       </section>
 
-      <section class="chapter chapter-gym" id="gimnasio" data-camera="3" data-location="Gimnasio terapéutico" data-room="2">
+      <section class="chapter chapter-gym" id="gimnasio" data-camera="3" data-room="2">
         <div class="chapter-content">
           <span class="eyebrow">Gimnasio terapéutico</span>
           <h2>Tu espacio para <em>avanzar.</em></h2>
@@ -76,5 +80,11 @@
       </section>
     </div>
   </main>
+  <noscript><style>
+    body[data-opening] .site-header { visibility: visible; opacity: 1; pointer-events: auto; }
+    .opening { position: relative; height: 100svh; }
+    .stage { position: absolute; max-height: 100svh; }
+    .chapter:not(.chapter-opening) { background: #e8decb; }
+  </style></noscript>
 </body>
 </html>

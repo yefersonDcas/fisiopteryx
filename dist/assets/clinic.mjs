@@ -158,8 +158,12 @@ function plant(parent, x, z, scale, potMat = terracotta, y = 0) {
 }
 
 function wallSign(parent, x, y, z, title, subtitle, width = 4.25) {
-  const texture = paintedTexture(1024, 256, (ctx) => {
-    ctx.translate(65, 139);
+  const texture = paintedTexture(1024, 256, (ctx, canvasWidth) => {
+    const font = title.length > 15 ? '600 64px Georgia' : '600 106px Georgia';
+    ctx.font = font;
+    const titleWidth = Math.min(ctx.measureText(title).width, 756);
+    const left = (canvasWidth - titleWidth - 159) / 2;
+    ctx.translate(left + 12, subtitle ? 138 : 149);
     ctx.rotate(-0.43);
     ctx.fillStyle = '#557155';
     for (let row = 0; row < 3; row++) {
@@ -174,15 +178,17 @@ function wallSign(parent, x, y, z, title, subtitle, width = 4.25) {
     }
     ctx.resetTransform();
     ctx.fillStyle = '#293b2e';
-    ctx.font = title.length > 15 ? '600 64px Georgia' : '600 106px Georgia';
-    ctx.fillText(title, 204, 146, 756);
-    ctx.fillStyle = '#4b624f';
-    ctx.font = '600 26px sans-serif';
-    ctx.letterSpacing = '5px';
-    ctx.fillText(subtitle, 210, 200, 740);
+    ctx.font = font;
+    ctx.fillText(title, left + 159, subtitle ? 146 : 164, 756);
+    if (subtitle) {
+      ctx.fillStyle = '#4b624f';
+      ctx.font = '600 26px sans-serif';
+      ctx.letterSpacing = '5px';
+      ctx.fillText(subtitle, left + 159, 200, 740);
+    }
   });
   const sign = new THREE.MeshStandardMaterial({ map: texture, transparent: true, roughness: 0.9, depthWrite: false });
-  decal(parent, sign, width, width / 4, x, y, z);
+  return decal(parent, sign, width, width / 4, x, y, z);
 }
 
 function partition(parent, z, material) {
@@ -223,7 +229,7 @@ function reception(scene) {
   for (let index = 0; index < 13; index++) {
     box(room, wood, -4.73 + index * 0.13, 1.78, 1.04, 0.08, 3.54, 0.11);
   }
-  wallSign(room, -0.99, 2.47, 1.026, 'FisiOpteryx', 'FISIOTERAPIA');
+  const logo = wallSign(room, -0.99, 2.47, 1.026, 'FisiOpteryx');
 
   const desk = new THREE.Group();
   desk.position.set(-0.72, 0, 2.59);
@@ -260,6 +266,7 @@ function reception(scene) {
   plant(room, -3.28, 1.68, 1.32, terracotta);
   plant(room, 3.96, 3.64, 1.44, moss);
   daylight(room, 0.96, 8.94);
+  return logo;
 }
 
 function assessmentPoster() {
@@ -416,7 +423,8 @@ function landscaping(scene) {
 }
 
 const shots = [
-  { at: 0, position: [0.46, 1.91, 7.09], target: [-0.62, 2.12, 1.12], fov: 48 },
+  { at: -1, position: [-0.99, 2.47, 5.0], target: [-0.99, 2.47, 1.026], fov: 46 },
+  { at: 0, position: [0.51, 1.83, 7.68], target: [-0.15, 1.83, 2.14], fov: 55 },
   { at: 1, position: [0.85, 1.74, 5.67], target: [-0.62, 1.39, 2.38], fov: 53 },
   { at: 1.30, position: [2.46, 1.72, 3.63], target: [2.21, 1.62, -1.16], fov: 57 },
   { at: 1.58, position: [2.59, 1.71, 0.67], target: [1.01, 1.3, -3.39], fov: 57 },
@@ -463,9 +471,14 @@ export function buildClinic(host) {
   box(scene, plaster, 0, 1.8, 9.01, 9.8, 3.6, 0.16, false);
   box(scene, trim, -4.802, 0.11, -4.08, 0.07, 0.12, 26.21, false);
   landscaping(scene);
-  reception(scene);
+  const logo = reception(scene);
   assessment(scene);
   gym(scene);
+  // The opening reveals the room around the same sign mounted on the wall.
+  const openingWall = decal(scene, new THREE.MeshBasicMaterial({
+    color: '#e8decb', transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+  }), 250, 250, -0.99, 2.47, 1.022);
+  openingWall.renderOrder = 10;
 
   const positionPath = new THREE.CatmullRomCurve3(shots.map((shot) => new THREE.Vector3(...shot.position)));
   const targetPath = new THREE.CatmullRomCurve3(shots.map((shot) => new THREE.Vector3(...shot.target)));
@@ -490,9 +503,24 @@ export function buildClinic(host) {
     const point = (upper - 1 + mix) / (shots.length - 1);
     positionPath.getPoint(point, camera.position);
     targetPath.getPoint(point, aim);
+    const portrait = THREE.MathUtils.clamp((1.15 - camera.aspect) / 0.7, 0, 1);
+    const closeFocus = Math.pow(Math.max(0, -progress), 1.6);
+    if (closeFocus > 0) {
+      const openingFov = THREE.MathUtils.degToRad(shots[0].fov + 43 * portrait);
+      const framingWidth = 5.7 - 1.1 * portrait;
+      const distance = framingWidth / (2 * Math.tan(openingFov / 2) * camera.aspect);
+      camera.position.z += closeFocus * (logo.position.z + distance - shots[0].position[2]);
+    }
+    const receptionView = Math.max(0, 1 - Math.abs(progress));
+    aim.x -= 0.5 * portrait * receptionView;
     camera.lookAt(aim);
-    camera.fov = THREE.MathUtils.lerp(a.fov, b.fov, mix) + (camera.aspect < 1.12 ? 8 : 0);
+    camera.fov = THREE.MathUtils.lerp(a.fov, b.fov, mix) + (16 + 27 * closeFocus + 6 * receptionView) * portrait;
     camera.updateProjectionMatrix();
+    const wallOpacity = THREE.MathUtils.clamp(1 - (progress + 1) * 3.8, 0, 1);
+    openingWall.visible = wallOpacity > 0;
+    openingWall.material.opacity = wallOpacity;
+    logo.renderOrder = openingWall.visible ? 11 : 0;
+    logo.material.depthTest = !openingWall.visible;
     renderer.render(scene, camera);
   }
 
